@@ -104,7 +104,7 @@ def _read_unit_ladder():
         loaded_data = yaml.safe_load(file)
     return loaded_data
 
-def harmonize_values_units(msmt, yaml_data):
+def harmonize_values_units(spark, msmt, yaml_data):
     """
     Harmonize values and ("homogenize") units within each group, defined by std_concept_id
     GUARANTEE:
@@ -200,5 +200,5 @@ if __name__ == "__main__":
     msmt = make_joins(msmt, yaml_filepath, yaml_data)
     msmt = extract_values(msmt, yaml_data)
     msmt = apply_groupings(msmt, yaml_data)
-    msmt = harmonize_values_units(msmt, yaml_data)
+    msmt = harmonize_values_units(spark, msmt, yaml_data)
     msmt.limit(5).show()

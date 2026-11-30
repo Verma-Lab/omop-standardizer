@@ -1,0 +1,10 @@
+paths:
+  measurement: "../data/custom/Faux-MOP.csv"
+  id_to_unit: "../data/custom/id_to_unit.csv"
+
+id: "concept_id"
+
+values:
+  numeric_value: 'F.col("value").try_cast("double")'
+  text_value: 'F.when(F.col("value").try_cast("double").isNull(), F.col("value"))'
+  unit: 'F.col("unit")'

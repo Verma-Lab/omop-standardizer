@@ -104,7 +104,7 @@ def _read_unit_ladder():
         loaded_data = yaml.safe_load(file)
     return loaded_data
 
-def harmonize_values_units(msmt):
+def harmonize_values_units(msmt, yaml_data):
     """
     Harmonize values and ("homogenize") units within each group, defined by std_concept_id
     GUARANTEE:
@@ -127,7 +127,15 @@ def harmonize_values_units(msmt):
     # determine target unit for each concept id assoc. w/ numeric values
     target_units = has_numeric.groupBy(F.col("concept_id_std")).agg(F.mode("unit").alias("tgt_unit"))
 
-    # TODO: add/override with user-defined units
+    # add/override with user-defined units
+    if "groups" in yaml_data:
+            id_to_unit = [
+                (fields["id"], fields["unit"]) for domain, group_collection in yaml_data['groups'].items() for group, fields in group_collection.items() if "unit" in fields
+            ]
+            if id_to_unit:
+                id_to_unit_df = spark.createDataFrame(id_to_unit, ["concept_id_std", "override_unit"])
+                target_units = target_units.join(id_to_unit_df, "concept_id_std", "left")
+                target_units = target_units.withColumn("tgt_unit", F.coalesce(F.col("override_unit"), F.col("tgt_unit"))).drop("override_unit")
 
     # infer target unit for each row
     has_numeric = has_numeric.join(target_units, "concept_id_std", "left")
@@ -170,7 +178,6 @@ def harmonize_values_units(msmt):
 
     return res
 
-
 def normalize_text_values():
     """
     Standardize text values dataset-wide
@@ -193,5 +200,5 @@ if __name__ == "__main__":
     msmt = make_joins(msmt, yaml_filepath, yaml_data)
     msmt = extract_values(msmt, yaml_data)
     msmt = apply_groupings(msmt, yaml_data)
-    msmt = harmonize_values_units(msmt)
+    msmt = harmonize_values_units(msmt, yaml_data)
     msmt.limit(5).show()

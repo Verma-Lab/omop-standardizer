@@ -1,5 +1,5 @@
-# omop-standardizer
-Standardizer for OMOP measurement and observation tables (csv).
+# Concordia <img src="images/uves.png" height="48">
+Distributed YAML-based standardizer for health measurement and observation tables.
 
 # Instructions
 1. You point omop-standardizer to a table with measurements
@@ -19,8 +19,8 @@ The syntax of an omop-standardizer YAML file is as follows:
 
 # define relevant file paths for the workflow
 paths:
-    measurement: <filepath> # relative path to measurements file
-    id_to_unit: <filepath> # relative path to id to unit file written after standardization
+    measurement: <filepath> # relative path to measurements file (csv)
+    id_to_unit: <filepath> # relative path to id to unit file written after standardization (csv)
 
 concept_id: <column name> # name of concept id column to fallback on for ungrouped
 

@@ -143,4 +143,20 @@ def test_harmonize_values_units_fauxmop_grouped(spark, yaml_filepath_fauxmop_gro
     has_unit = msmt.filter(F.col("unit_std").isNotNull())
     assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 3).select("unit_std").collect()]) == {"cm"}
 
+def test_normalize_text_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
+
+    # harmonize
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+    msmt = std.apply_groupings(msmt, yaml_data)
+    msmt = std.harmonize_values_units(spark, msmt, yaml_data)
+    msmt = std.normalize_text_values(msmt)
+
+    # test
+    assert msmt.filter(F.col("value") == "EighT ").count() == 1
+    std_value = [row["text_value_std"] for row in msmt.filter(F.col("value") == "EighT ").collect()][0]
+    assert std_value == "eight"
+
 # TODO: test on synthea

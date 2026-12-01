@@ -182,12 +182,13 @@ def harmonize_values_units(spark, msmt, yaml_data):
 
     return res
 
-def normalize_text_values():
+def normalize_text_values(msmt):
     """
     Standardize text values dataset-wide
     """
     print("**************** Normalizing Textual Values ****************")
-    pass
+    msmt = msmt.withColumn("text_value_std", F.lower(F.trim(F.regexp_replace(F.col("text_value"), r"\s+", " "))))
+    return msmt
 
 if __name__ == "__main__":
     parser = ArgumentParser(
@@ -205,4 +206,5 @@ if __name__ == "__main__":
     msmt = extract_values(msmt, yaml_data)
     msmt = apply_groupings(msmt, yaml_data)
     msmt = harmonize_values_units(spark, msmt, yaml_data)
+    msmt = normalize_text_values(msmt)
     msmt.show(25)

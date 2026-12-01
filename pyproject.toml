@@ -9,6 +9,8 @@ description = "Standardizes clinical measurements and observations with heteroge
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["pyspark>=4.0", "PyYAML>=6.0"]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 
 [project.scripts]
 conqrd = "conqrd.standardizer:main"

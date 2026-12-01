@@ -85,6 +85,8 @@ def test_apply_groupings_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     assert "concept_id_std" in msmt.columns
     assert msmt.filter(F.col("concept_id_std").isNull()).count() == 0
 
+# TODO: test apply groupings fauxmop grouped - test groups are correct
+
 def test_harmonize_values_units_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
 
     # harmonize
@@ -113,3 +115,7 @@ def test_harmonize_values_units_fauxmop_basic(spark, yaml_filepath_fauxmop_basic
     assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 1).select("unit_std").collect()]) == {"mm"}
     assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 5).select("unit_std").collect()]) == {"mg/mL"}
     assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 4).select("unit_std").collect()]) == {"rusty_spoons"}
+
+# TODO: test pre-specified unit
+
+# TODO: test on synthea

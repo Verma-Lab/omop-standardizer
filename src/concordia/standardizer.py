@@ -190,6 +190,28 @@ def normalize_text_values(msmt):
     msmt = msmt.withColumn("text_value_std", F.lower(F.trim(F.regexp_replace(F.col("text_value"), r"\s+", " "))))
     return msmt
 
+def check_outputs(msmt):
+
+    # column guards
+    for col in ["concept_id_std", "numeric_value_std", "text_value_std"]:
+        if col not in msmt.columns:
+            raise Exception(f"Missing {col} col")
+    
+    # check unit is present iff numeric value is
+    wrongA = msmt.filter(F.col("unit_std").isNotNull() & F.col("numeric_value_std").isNull()).count()
+    wrongB = msmt.filter(F.col("unit_std").isNull() & F.col("numeric_value_std").isNotNull()).count()
+    if wrongA + wrongB != 0:
+        raise Exception("Detected columns with either unit_std and not numeric_value_std or vice-versa")
+    
+    # test non-null unit_std is homogenous in concept_id_std
+    has_numeric = msmt.filter(F.col("numeric_value_std").isNotNull())
+    num_units_by_cid = has_numeric.groupBy("concept_id_std").agg(F.countDistinct("unit_std").alias("num_units"))
+    if num_units_by_cid.filter(F.col("num_units") > 1).count() != 0:
+        raise Exception("Detected concept_id_std with more than one unit_std assigned")
+
+def write_results(msmt, yaml_data):
+    pass
+
 if __name__ == "__main__":
     parser = ArgumentParser(
         prog="omop-standardizer",
@@ -207,4 +229,5 @@ if __name__ == "__main__":
     msmt = apply_groupings(msmt, yaml_data)
     msmt = harmonize_values_units(spark, msmt, yaml_data)
     msmt = normalize_text_values(msmt)
+    check_outputs(msmt)
     msmt.show(25)

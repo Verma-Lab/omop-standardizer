@@ -250,7 +250,7 @@ def write_results(msmt, yaml_filepath, yaml_data):
 
 def main():
     parser = ArgumentParser(
-        prog="concordant",
+        prog="conqrd",
         description="standardizes clinical measurements and observations with heterogenous formats"
     )
     parser.add_argument("--file", required=True)

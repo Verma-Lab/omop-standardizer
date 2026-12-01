@@ -1,5 +1,5 @@
 import pytest
-import concordant.standardizer as std
+import conqrd.standardizer as std
 from pyspark.sql.types import NumericType, DoubleType, StringType
 import pyspark.sql.functions as F
 

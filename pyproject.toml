@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "conqrd"
+version = "0.1.0"
+description = "Standardizes clinical measurements and observations with heterogeneous formats"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["pyspark>=4.0", "PyYAML>=6.0"]
+
+[project.scripts]
+conqrd = "conqrd.standardizer:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

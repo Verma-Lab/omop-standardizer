@@ -1,4 +1,4 @@
-# Concordant <img src="images/uves.png" height="48">
+# Conqrd <img src="images/uves.png" height="48">
 Distributed YAML-based standardizer for health measurement and observation tables.
 
 # Instructions

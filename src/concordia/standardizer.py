@@ -108,7 +108,7 @@ def harmonize_values_units(spark, msmt, yaml_data):
     """
     Harmonize values and ("homogenize") units within each group, defined by std_concept_id
     GUARANTEE:
-    1. all rows w/ no numeric value have null std_unit
+    1. row has std_numeric_value iff it has std_unit
     2. non-null values of unit_std are homogenous within concept_id_std group (numeric_value_std matches)
     3. a unit is not dropped if it is the selected unit, even if it is not in the conversion ladder
     DOES NOT GUARANTEE:
@@ -201,4 +201,4 @@ if __name__ == "__main__":
     msmt = extract_values(msmt, yaml_data)
     msmt = apply_groupings(msmt, yaml_data)
     msmt = harmonize_values_units(spark, msmt, yaml_data)
-    msmt.limit(5).show()
+    msmt.show(25)

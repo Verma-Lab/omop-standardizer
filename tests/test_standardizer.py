@@ -74,7 +74,7 @@ def test_extract_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
 
 def test_apply_groupings_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
 
-    # extract values and apply groupings
+    # apply groupings
     yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
     msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
     msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
@@ -84,3 +84,32 @@ def test_apply_groupings_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     # apply tests
     assert "concept_id_std" in msmt.columns
     assert msmt.filter(F.col("concept_id_std").isNull()).count() == 0
+
+def test_harmonize_values_units_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
+
+    # harmonize
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+    msmt = std.apply_groupings(msmt, yaml_data)
+    msmt = std.harmonize_values_units(spark, msmt, yaml_data)
+
+    # basic tests
+    assert "numeric_value_std" in msmt.columns
+    assert "unit_std" in msmt.columns
+    assert "concept_id_std" in msmt.columns
+
+    # test unit present IFF numeric value is
+    assert msmt.filter(F.col("numeric_value_std").isNotNull() & F.col("unit_std").isNull()).count() == 0
+    assert msmt.filter(F.col("unit_std").isNotNull() & F.col("numeric_value_std").isNull()).count() == 0
+
+    # test non-null unit is homogenous in concept_id_st
+    has_unit = msmt.filter(F.col("unit_std").isNotNull())
+    num_units_by_id = has_unit.groupBy("concept_id_std").agg(F.countDistinct("unit_std").alias("num_units"))
+    assert num_units_by_id.filter(F.col("num_units") > 1).count() == 0
+
+    # check modal units
+    assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 1).select("unit_std").collect()]) == {"mm"}
+    assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 5).select("unit_std").collect()]) == {"mg/mL"}
+    assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 4).select("unit_std").collect()]) == {"rusty_spoons"}

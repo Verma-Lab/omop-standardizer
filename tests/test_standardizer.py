@@ -159,4 +159,28 @@ def test_normalize_text_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic)
     std_value = [row["text_value_std"] for row in msmt.filter(F.col("value") == "EighT ").collect()][0]
     assert std_value == "eight"
 
-# TODO: test on synthea
+def test_synthea(spark, yaml_filepath_synthea):
+
+    # harmonize
+    yaml_data = std.parse_yaml(yaml_filepath_synthea)
+    msmt = std.read_measurements(spark, yaml_filepath_synthea, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_synthea, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+    msmt = std.apply_groupings(msmt, yaml_data)
+    msmt = std.harmonize_values_units(spark, msmt, yaml_data)
+    msmt = std.normalize_text_values(msmt)
+    std.check_outputs(msmt)
+
+    # basic tests
+    assert "numeric_value_std" in msmt.columns
+    assert "unit_std" in msmt.columns
+    assert "concept_id_std" in msmt.columns
+
+    # test unit present IFF numeric value is
+    assert msmt.filter(F.col("numeric_value_std").isNotNull() & F.col("unit_std").isNull()).count() == 0
+    assert msmt.filter(F.col("unit_std").isNotNull() & F.col("numeric_value_std").isNull()).count() == 0
+
+    # test non-null unit is homogenous in concept_id_st
+    has_unit = msmt.filter(F.col("unit_std").isNotNull())
+    num_units_by_id = has_unit.groupBy("concept_id_std").agg(F.countDistinct("unit_std").alias("num_units"))
+    assert num_units_by_id.filter(F.col("num_units") > 1).count() == 0

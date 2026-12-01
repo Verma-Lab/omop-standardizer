@@ -1,5 +1,6 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Verma-Lab/omop-standardizer/main/images/grape_pixels.png" height="48" alt="conqrd logo">
+  <img src="https://raw.githubusercontent.com/Verma-Lab/omop-standardizer/main/images/uves.png" height="96" alt="conqrd logo">
+  <img src="https://raw.githubusercontent.com/Verma-Lab/omop-standardizer/main/images/grape_pixels.png" height="96" alt="conqrd logo">
 </p>
 
 <h1 align="center">conqrd</h1>

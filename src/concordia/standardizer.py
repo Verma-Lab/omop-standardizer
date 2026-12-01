@@ -68,8 +68,7 @@ def make_joins(msmt, yaml_filepath, yaml_data):
         if "keys" in join:
             table = table.select(join["keys"])
         if join["cardinality"] == "many":
-            collect = [c for c in join["keys"] if c != join["meta_on"]]
-            table = table.groupBy(join["meta_on"]).agg(*[F.collect_list(c).alias(c) for c in collect])
+            table = table.groupBy(join["meta_on"]).agg(*[F.collect_list(c).alias(c) for c in table.columns if c != join["meta_on"]])
         msmt = msmt.join(
             table,
             F.col(join["msmt_on"]) == F.col(join["meta_on"]),
@@ -97,7 +96,12 @@ def apply_groupings(msmt, yaml_data):
     print("**************** Applying Groupings ****************")
     if "groups" not in yaml_data:
         return msmt.withColumn("concept_id_std", F.col(yaml_data["id"]))
-    return None # TODO: implement
+    groupings = {metadata["id"]:metadata["rule"] for domain, block in yaml_data["groups"].items() for category, metadata in block.items()}
+    msmt = msmt.withColumn("matches", F.array_compact(F.array(*[F.when(eval(rule), id) for id, rule in groupings.items()])))
+    msmt = msmt.withColumn("matched_concept_id", F.explode_outer("matches")) # preserve rows with null
+    msmt = msmt.withColumn("concept_id_std", F.coalesce(F.col("matched_concept_id"), F.col(yaml_data["id"])))
+    msmt = msmt.drop("matches", "matched_concept_id")
+    return msmt
 
 def _read_unit_ladder():
     with open(Path(__file__).parent / "ladder.yaml") as file:

@@ -8,7 +8,7 @@ joins:
   concept_ancestor:
     path: "../data/custom/concept_ancestor.csv"
     msmt_on: "concept_id"
-    meta_on: "concept_id"
+    meta_on: "descendant_concept_id"
     cardinality: "many"
 
 values:
@@ -17,3 +17,7 @@ values:
   unit: 'F.col("unit")'
 
 groups:
+  labs:
+    foobar:
+      id: 3
+      rule: 'F.array_contains("ancestor_concept_id", 1) | F.array_contains("ancestor_concept_id", 3)'

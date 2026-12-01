@@ -1,5 +1,7 @@
 import pytest
 import concordia.standardizer as std
+from pyspark.sql.types import NumericType, DoubleType, StringType
+import pyspark.sql.functions as F
 
 def test_parse_yaml_fauxmop_basic(yaml_filepath_fauxmop_basic):
     yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
@@ -65,3 +67,20 @@ def test_extract_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     assert "numeric_value" in msmt.columns
     assert "text_value" in msmt.columns
     assert "unit" in msmt.columns
+    assert isinstance(msmt.schema["numeric_value"].dataType, NumericType)
+    assert isinstance(msmt.schema["numeric_value"].dataType, DoubleType)
+    assert isinstance(msmt.schema["unit"].dataType, StringType)
+    assert isinstance(msmt.schema["text_value"].dataType, StringType)
+
+def test_apply_groupings_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
+
+    # extract values and apply groupings
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+    msmt = std.apply_groupings(msmt, yaml_data)
+
+    # apply tests
+    assert "concept_id_std" in msmt.columns
+    assert msmt.filter(F.col("concept_id_std").isNull()).count() == 0

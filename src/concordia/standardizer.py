@@ -31,11 +31,25 @@ def check_yaml(yaml_data):
     """
     print("**************** Checking YAML ****************")
     if "id" not in yaml_data:
-            raise Exception("YAML file missing 'id': block")
+            raise Exception("YAML file - missing Block: id")
     if "paths" not in yaml_data:
-        raise Exception("YAML file missing 'paths:' block")
+        raise Exception("YAML file - missing Block: paths")
     if "values" not in yaml_data:
-        raise Exception("YAML file missing 'values:' block")
+        raise Exception("YAML file - missing Block: values")
+    for req in ["text_value", "numeric_value", "unit"]:
+        if req not in yaml_data["values"]:
+            raise Exception(f"YAML file - Block: values, missing field {req}")
+    if "joins" in yaml_data:
+        for table, meta in yaml_data["joins"].items():
+            for req in ["path", "keys", "msmt_on", "meta_on", "cardinality"]:
+                if req not in meta:
+                    raise Exception(f"YAML file - Block: joins, Table: {table}, missing required field {req}")
+    if "groups" in yaml_data:
+        for domain, groups in yaml_data["groups"].items():
+            for group, meta in groups.items():
+                for req in ["id", "rule"]:
+                    if req not in meta:
+                        raise Exception(f"YAML file - Block: groups, Domain: {domain}, Group: {group}, missing required field {req}")
 
 def _convert_rel_path(yaml_filepath, rel_path):
     """
@@ -65,8 +79,7 @@ def make_joins(spark, msmt, yaml_filepath, yaml_data):
     for join in joins.values():
         table_rel = join["path"]
         table = spark.read.csv(_convert_rel_path(yaml_filepath, table_rel), header=True, inferSchema=True)
-        if "keys" in join:
-            table = table.select(join["keys"])
+        table = table.select(join["keys"])
         if join["cardinality"] == "many":
             table = table.groupBy(join["meta_on"]).agg(*[F.collect_list(c).alias(c) for c in table.columns if c != join["meta_on"]])
         msmt = msmt.join(
@@ -95,12 +108,20 @@ def apply_groupings(msmt, yaml_data):
     """
     print("**************** Applying Groupings ****************")
     if "groups" not in yaml_data:
-        return msmt.withColumn("concept_id_std", F.col(yaml_data["id"]))
-    groupings = {metadata["id"]:metadata["rule"] for domain, block in yaml_data["groups"].items() for category, metadata in block.items()}
-    msmt = msmt.withColumn("matches", F.array_compact(F.array(*[F.when(eval(rule), id) for id, rule in groupings.items()])))
-    msmt = msmt.withColumn("matched_concept_id", F.explode_outer("matches")) # preserve rows with null
-    msmt = msmt.withColumn("concept_id_std", F.coalesce(F.col("matched_concept_id"), F.col(yaml_data["id"])))
-    msmt = msmt.drop("matches", "matched_concept_id")
+        msmt = msmt.withColumn("concept_id_std", F.col(yaml_data["id"]))
+    else:
+        groupings = {metadata["id"]:metadata["rule"] for domain, block in yaml_data["groups"].items() for category, metadata in block.items()}
+        msmt = msmt.withColumn("matches", F.array_compact(F.array(*[F.when(eval(rule), id) for id, rule in groupings.items()])))
+        msmt = msmt.withColumn("matched_concept_id", F.explode_outer("matches")) # preserve rows with null
+        msmt = msmt.withColumn("concept_id_std", F.coalesce(F.col("matched_concept_id"), F.col(yaml_data["id"])))
+        msmt = msmt.drop("matches", "matched_concept_id")
+
+    # now that groupings are determined, drop joined columns
+    if "joins" in yaml_data:
+        joins = yaml_data["joins"]
+        for table, meta in joins.items():
+            msmt = msmt.drop(*meta["keys"])
+            
     return msmt
 
 def _read_unit_ladder():
@@ -192,6 +213,9 @@ def normalize_text_values(msmt):
 
 def check_outputs(msmt):
 
+    # print message
+    print("**************** Testing Outputs ****************")
+
     # column guards
     for col in ["concept_id_std", "numeric_value_std", "text_value_std"]:
         if col not in msmt.columns:
@@ -209,8 +233,21 @@ def check_outputs(msmt):
     if num_units_by_cid.filter(F.col("num_units") > 1).count() != 0:
         raise Exception("Detected concept_id_std with more than one unit_std assigned")
 
-def write_results(msmt, yaml_data):
-    pass
+def write_results(msmt, yaml_filepath, yaml_data):
+
+    # message
+    print("**************** Writing Results ****************")
+
+    # build id to unit and paths
+    has_unit = msmt.filter(F.col("unit_std").isNotNull())
+    id_to_unit = has_unit.groupBy("concept_id_std").agg(F.first("unit_std").alias("unit_std"))
+    id_to_unit_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["id_to_unit"])
+    msmt_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["measurement"].replace(".csv", "") + "_std.csv")
+
+    # write msmt and id_to_unit
+    msmt.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(msmt_write_path)
+    id_to_unit.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(id_to_unit_write_path)
+
 
 if __name__ == "__main__":
     parser = ArgumentParser(
@@ -230,4 +267,5 @@ if __name__ == "__main__":
     msmt = harmonize_values_units(spark, msmt, yaml_data)
     msmt = normalize_text_values(msmt)
     check_outputs(msmt)
+    # write_results(msmt, yaml_filepath, yaml_data)
     msmt.show(25)

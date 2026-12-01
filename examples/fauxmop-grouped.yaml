@@ -7,6 +7,7 @@ id: "concept_id"
 joins:
   concept_ancestor:
     path: "../data/custom/concept_ancestor.csv"
+    keys: ["ancestor_concept_id", "descendant_concept_id"]
     msmt_on: "concept_id"
     meta_on: "descendant_concept_id"
     cardinality: "many"

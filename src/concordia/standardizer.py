@@ -54,7 +54,7 @@ def read_measurements(spark, yaml_filepath, yaml_data):
     mdata = spark.read.csv(_convert_rel_path(yaml_filepath, mpath_rel), header=True, inferSchema=True)
     return mdata
 
-def make_joins(msmt, yaml_filepath, yaml_data):
+def make_joins(spark, msmt, yaml_filepath, yaml_data):
     """
     Apply user-defined joins to measurements table
     """
@@ -201,7 +201,7 @@ if __name__ == "__main__":
     check_yaml(yaml_data)
     spark = get_spark_session()
     msmt = read_measurements(spark, yaml_filepath, yaml_data)
-    msmt = make_joins(msmt, yaml_filepath, yaml_data)
+    msmt = make_joins(spark, msmt, yaml_filepath, yaml_data)
     msmt = extract_values(msmt, yaml_data)
     msmt = apply_groupings(msmt, yaml_data)
     msmt = harmonize_values_units(spark, msmt, yaml_data)

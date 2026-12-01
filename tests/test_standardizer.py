@@ -52,7 +52,7 @@ def test_read_measurements_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
 def test_make_joins_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
     msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
-    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_basic, yaml_data)
     assert set(msmt.columns) == {"concept_id", "value", "unit"}
 
 def test_extract_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
@@ -60,7 +60,7 @@ def test_extract_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     # extract values
     yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
     msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
-    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_basic, yaml_data)
     msmt = std.extract_values(msmt, yaml_data)
 
     # tests
@@ -77,7 +77,7 @@ def test_apply_groupings_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     # apply groupings
     yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
     msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
-    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_basic, yaml_data)
     msmt = std.extract_values(msmt, yaml_data)
     msmt = std.apply_groupings(msmt, yaml_data)
 
@@ -85,14 +85,26 @@ def test_apply_groupings_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     assert "concept_id_std" in msmt.columns
     assert msmt.filter(F.col("concept_id_std").isNull()).count() == 0
 
-# TODO: test apply groupings fauxmop grouped - test groups are correct
+def test_apply_groupings_fauxmop_grouped(spark, yaml_filepath_fauxmop_grouped):
+
+    # apply groupings
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_grouped)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_grouped, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_grouped, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+    msmt = std.apply_groupings(msmt, yaml_data)
+
+    # apply tests
+    assert "concept_id_std" in msmt.columns
+    assert msmt.filter(F.col("concept_id_std").isNull()).count() == 0
+    assert msmt.filter(F.col("concept_id_std") == 1).count() == 0
 
 def test_harmonize_values_units_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
 
     # harmonize
     yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
     msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
-    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_basic, yaml_data)
     msmt = std.extract_values(msmt, yaml_data)
     msmt = std.apply_groupings(msmt, yaml_data)
     msmt = std.harmonize_values_units(spark, msmt, yaml_data)
@@ -116,6 +128,19 @@ def test_harmonize_values_units_fauxmop_basic(spark, yaml_filepath_fauxmop_basic
     assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 5).select("unit_std").collect()]) == {"mg/mL"}
     assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 4).select("unit_std").collect()]) == {"rusty_spoons"}
 
-# TODO: test pre-specified unit
+def test_harmonize_values_units_fauxmop_grouped(spark, yaml_filepath_fauxmop_grouped):
+
+    # harmonize
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_grouped)
+    yaml_data["groups"]["labs"]["foobar"]["unit"] = "cm"
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_grouped, yaml_data)
+    msmt = std.make_joins(spark, msmt, yaml_filepath_fauxmop_grouped, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+    msmt = std.apply_groupings(msmt, yaml_data)
+    msmt = std.harmonize_values_units(spark, msmt, yaml_data)
+
+    # test
+    has_unit = msmt.filter(F.col("unit_std").isNotNull())
+    assert set([row["unit_std"] for row in has_unit.filter(F.col("concept_id_std") == 3).select("unit_std").collect()]) == {"cm"}
 
 # TODO: test on synthea

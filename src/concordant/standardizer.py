@@ -248,10 +248,9 @@ def write_results(msmt, yaml_filepath, yaml_data):
     msmt.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(msmt_write_path)
     id_to_unit.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(id_to_unit_write_path)
 
-
-if __name__ == "__main__":
+def main():
     parser = ArgumentParser(
-        prog="omop-standardizer",
+        prog="concordant",
         description="standardizes clinical measurements and observations with heterogenous formats"
     )
     parser.add_argument("--file", required=True)
@@ -267,5 +266,8 @@ if __name__ == "__main__":
     msmt = harmonize_values_units(spark, msmt, yaml_data)
     msmt = normalize_text_values(msmt)
     check_outputs(msmt)
-    # write_results(msmt, yaml_filepath, yaml_data)
-    msmt.show(25)
+    write_results(msmt, yaml_filepath, yaml_data)
+
+
+if __name__ == "__main__":
+    main()

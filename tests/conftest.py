@@ -8,7 +8,7 @@ def spark():
     session = (
         SparkSession.builder
         .master("local[1]")
-        .appName("concordia-tests")
+        .appName("concordant-tests")
         .config("spark.sql.shuffle.partitions", "2")
         .config("spark.driver.memory", "1g")
         .getOrCreate()

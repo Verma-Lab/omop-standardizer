@@ -15,6 +15,8 @@
   <img src="https://img.shields.io/badge/pyspark-4.0%2B-E25A1C?logo=apachespark&logoColor=white" alt="PySpark 4.0+">
   <img src="https://img.shields.io/badge/pyyaml-6.0%2B-CB171E" alt="PyYAML 6.0+">
   <img src="https://img.shields.io/badge/java-17%2B-007396?logo=openjdk&logoColor=white" alt="Java 17+">
+  <img src="https://img.shields.io/pypi/v/conqrd" alt="PyPI version">
+  <img src="https://img.shields.io/pypi/l/conqrd" alt="License">
 </p>
 
 ---

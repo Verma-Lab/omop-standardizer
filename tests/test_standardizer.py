@@ -6,9 +6,43 @@ def test_parse_yaml_fauxmop_basic(yaml_filepath_fauxmop_basic):
     assert "paths" in yaml_data
     assert "id" in yaml_data
     assert "values" in yaml_data
+    assert (yaml_data["paths"]["measurement"] == "../data/custom/Faux-MOP.csv")
+    assert (yaml_data["paths"]["id_to_unit"] == "../data/custom/id_to_unit.csv")
+    assert (yaml_data["id"] == "concept_id")
+    assert (yaml_data["values"]["numeric_value"] == 'F.col("value").try_cast("double")')
+    assert (yaml_data["values"]["text_value"] == 'F.when(F.col("value").try_cast("double").isNull(), F.col("value"))')
+    assert (yaml_data["values"]["unit"] == 'F.col("unit")')
 
-def test_parse_yaml_synthea(yaml_filepath_synthea):
-    yaml_data = std.parse_yaml(yaml_filepath_synthea)
-    assert "paths" in yaml_data
-    assert "id" in yaml_data
-    assert "values" in yaml_data
+def test_check_yaml_data_fauxmop_basic(yaml_filepath_fauxmop_basic):
+
+    # empty fails
+    with pytest.raises(Exception):
+        std.check_yaml({})
+    
+    # fauxmop basic file passes
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    std.check_yaml(yaml_data)
+
+    # pop values and it fails
+    yaml_data.pop("values")
+    with pytest.raises(Exception):
+        std.check_yaml(yaml_data)
+    
+    # read fresh then pop id and it fails
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    yaml_data.pop("id")
+    with pytest.raises(Exception):
+        std.check_yaml(yaml_data)
+    
+    # read fresh then pop paths then fails
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    yaml_data.pop("paths")
+    with pytest.raises(Exception):
+        std.check_yaml(yaml_data)
+    
+def test_read_measurements_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
+    assert "concept_id" in msmt.columns
+    assert "value" in msmt.columns
+    assert "unit" in msmt.columns

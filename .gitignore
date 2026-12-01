@@ -3,3 +3,4 @@ env/
 __pycache__/
 *_std.csv
 *id_to_unit.csv
+dist/

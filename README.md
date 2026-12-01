@@ -19,6 +19,7 @@ The syntax of an omop-standardizer YAML file is as follows:
 
 # define relevant file paths for the workflow
 paths:
+    pathmode: <"relative"|"absolute"> # whether to parse paths relative to this yaml or as absolute
     measurement: <filepath> # relative path to measurements file (csv)
     id_to_unit: <filepath> # relative path to id to unit file written after standardization (csv)
 

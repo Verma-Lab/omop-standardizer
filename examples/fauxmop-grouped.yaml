@@ -1,4 +1,5 @@
 paths:
+  pathmode: "relative"
   measurement: "../data/custom/Faux-MOP.csv"
   id_to_unit: "../data/custom/id_to_unit.csv"
 

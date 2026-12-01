@@ -1,5 +1,6 @@
 # define paths
 paths:
+  pathmode: "absolute"
   measurement: ...
   id_to_unit: ...
 

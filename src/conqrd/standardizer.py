@@ -30,20 +30,23 @@ def check_yaml(yaml_data):
     Ensure yaml is correctly formatted
     """
     print("**************** Checking YAML ****************")
-    if "id" not in yaml_data:
-            raise Exception("YAML file - missing Block: id")
     if "paths" not in yaml_data:
         raise Exception("YAML file - missing Block: paths")
-    if "values" not in yaml_data:
-        raise Exception("YAML file - missing Block: values")
-    for req in ["text_value", "numeric_value", "unit"]:
-        if req not in yaml_data["values"]:
-            raise Exception(f"YAML file - Block: values, missing field {req}")
+    for req in ["pathmode", "measurement", "id_to_unit"]:
+        if req not in yaml_data["paths"]:
+            raise Exception(f"YAML file - Block: paths, missing field {req}")
+    if "id" not in yaml_data:
+            raise Exception("YAML file - missing Block: id")
     if "joins" in yaml_data:
         for table, meta in yaml_data["joins"].items():
             for req in ["path", "keys", "msmt_on", "meta_on", "cardinality"]:
                 if req not in meta:
                     raise Exception(f"YAML file - Block: joins, Table: {table}, missing required field {req}")
+    if "values" not in yaml_data:
+        raise Exception("YAML file - missing Block: values")
+    for req in ["text_value", "numeric_value", "unit"]:
+        if req not in yaml_data["values"]:
+            raise Exception(f"YAML file - Block: values, missing field {req}")
     if "groups" in yaml_data:
         for domain, groups in yaml_data["groups"].items():
             for group, meta in groups.items():
@@ -64,8 +67,14 @@ def read_measurements(spark, yaml_filepath, yaml_data):
     Read measurements table
     """
     print("**************** Reading Measurements ****************")
-    mpath_rel = yaml_data["paths"]["measurement"]
-    mdata = spark.read.csv(_convert_rel_path(yaml_filepath, mpath_rel), header=True, inferSchema=True)
+    mpath = yaml_data["paths"]["measurement"]
+    pathmode = yaml_data["paths"]["pathmode"]
+    if pathmode == "relative":
+        mdata = spark.read.csv(_convert_rel_path(yaml_filepath, mpath), header=True, inferSchema=True)
+    elif pathmode == "absolute":
+        mdata = spark.read.csv(mpath, header=True, inferSchema=True)
+    else:
+        raise Exception(f"Invalid pathmode: {pathmode}")
     return mdata
 
 def make_joins(spark, msmt, yaml_filepath, yaml_data):
@@ -73,12 +82,18 @@ def make_joins(spark, msmt, yaml_filepath, yaml_data):
     Apply user-defined joins to measurements table
     """
     print("**************** Applying Joins ****************")
+    pathmode = yaml_data["paths"]["pathmode"]
     if "joins" not in yaml_data:
         return msmt
     joins = yaml_data["joins"]
     for join in joins.values():
-        table_rel = join["path"]
-        table = spark.read.csv(_convert_rel_path(yaml_filepath, table_rel), header=True, inferSchema=True)
+        table_path = join["path"]
+        if pathmode == "relative":
+            table = spark.read.csv(_convert_rel_path(yaml_filepath, table_path), header=True, inferSchema=True)
+        elif pathmode == "absolute":
+            table = spark.read.csv(table_path, header=True, inferSchema=True)
+        else:
+            raise Exception(f"Invalid pathmode: {pathmode}")    
         table = table.select(join["keys"])
         if join["cardinality"] == "many":
             table = table.groupBy(join["meta_on"]).agg(*[F.collect_list(c).alias(c) for c in table.columns if c != join["meta_on"]])
@@ -237,28 +252,27 @@ def write_results(msmt, yaml_filepath, yaml_data):
 
     # message
     print("**************** Writing Results ****************")
+    pathmode = yaml_data["paths"]["pathmode"]
 
     # build id to unit and paths
     has_unit = msmt.filter(F.col("unit_std").isNotNull())
     id_to_unit = has_unit.groupBy("concept_id_std").agg(F.first("unit_std").alias("unit_std"))
-    id_to_unit_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["id_to_unit"])
-    msmt_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["measurement"].replace(".csv", "") + "_std.csv")
+    if pathmode == "relative":
+        id_to_unit_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["id_to_unit"])
+        msmt_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["measurement"].replace(".csv", "") + "_std.csv")
+    elif pathmode == "absolute":
+        id_to_unit_write_path = yaml_data["paths"]["id_to_unit"]
+        msmt_write_path = yaml_data["paths"]["measurement"].replace(".csv", "") + "_std.csv"
+    else:
+        raise Exception(f"Detected invalid pathmode: {pathmode}")
 
     # write msmt and id_to_unit
     msmt.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(msmt_write_path)
     id_to_unit.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(id_to_unit_write_path)
 
-def main():
-    parser = ArgumentParser(
-        prog="conqrd",
-        description="standardizes clinical measurements and observations with heterogenous formats"
-    )
-    parser.add_argument("--file", required=True)
-    args = parser.parse_args()
-    yaml_filepath = args.file
+def standardize(spark, yaml_filepath):
     yaml_data = parse_yaml(yaml_filepath)
     check_yaml(yaml_data)
-    spark = get_spark_session()
     msmt = read_measurements(spark, yaml_filepath, yaml_data)
     msmt = make_joins(spark, msmt, yaml_filepath, yaml_data)
     msmt = extract_values(msmt, yaml_data)
@@ -268,6 +282,16 @@ def main():
     check_outputs(msmt)
     write_results(msmt, yaml_filepath, yaml_data)
 
+def main():
+    parser = ArgumentParser(
+        prog="conqrd",
+        description="standardizes clinical measurements and observations with heterogenous formats"
+    )
+    parser.add_argument("--file", required=True)
+    args = parser.parse_args()
+    yaml_filepath = args.file
+    spark = get_spark_session()
+    standardize(spark, yaml_filepath)
 
 if __name__ == "__main__":
     main()

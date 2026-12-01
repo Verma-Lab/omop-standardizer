@@ -46,3 +46,22 @@ def test_read_measurements_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
     assert "concept_id" in msmt.columns
     assert "value" in msmt.columns
     assert "unit" in msmt.columns
+
+def test_make_joins_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    assert set(msmt.columns) == {"concept_id", "value", "unit"}
+
+def test_extract_values_fauxmop_basic(spark, yaml_filepath_fauxmop_basic):
+
+    # extract values
+    yaml_data = std.parse_yaml(yaml_filepath_fauxmop_basic)
+    msmt = std.read_measurements(spark, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.make_joins(msmt, yaml_filepath_fauxmop_basic, yaml_data)
+    msmt = std.extract_values(msmt, yaml_data)
+
+    # tests
+    assert "numeric_value" in msmt.columns
+    assert "text_value" in msmt.columns
+    assert "unit" in msmt.columns

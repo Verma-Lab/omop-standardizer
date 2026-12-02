@@ -270,7 +270,7 @@ def write_results(msmt, yaml_filepath, yaml_data):
     msmt.write.mode("overwrite").format("csv").option("header", True).option("escape", '"').save(msmt_write_path)
     id_to_unit.write.mode("overwrite").format("csv").option("header", True).option("escape", '"').save(id_to_unit_write_path)
 
-def standardize(spark, yaml_filepath):
+def standardize(spark, yaml_filepath, test=True):
     yaml_data = parse_yaml(yaml_filepath)
     check_yaml(yaml_data)
     msmt = read_measurements(spark, yaml_filepath, yaml_data)
@@ -279,7 +279,8 @@ def standardize(spark, yaml_filepath):
     msmt = apply_groupings(msmt, yaml_data)
     msmt = harmonize_values_units(spark, msmt, yaml_data)
     msmt = normalize_text_values(msmt)
-    check_outputs(msmt)
+    if test:
+        check_outputs(msmt)
     write_results(msmt, yaml_filepath, yaml_data)
 
 def main():

@@ -259,15 +259,15 @@ def write_results(msmt, yaml_filepath, yaml_data):
     id_to_unit = has_unit.groupBy("concept_id_std").agg(F.first("unit_std").alias("unit_std"))
     if pathmode == "relative":
         id_to_unit_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["id_to_unit"])
-        msmt_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["measurement"].replace(".csv", "") + "_std.csv")
+        msmt_write_path = _convert_rel_path(yaml_filepath, yaml_data["paths"]["measurement"].replace(".csv", "") + "_std")
     elif pathmode == "absolute":
         id_to_unit_write_path = yaml_data["paths"]["id_to_unit"]
-        msmt_write_path = yaml_data["paths"]["measurement"].replace(".csv", "") + "_std.csv"
+        msmt_write_path = yaml_data["paths"]["measurement"].replace(".csv", "") + "_std"
     else:
         raise Exception(f"Detected invalid pathmode: {pathmode}")
 
     # write msmt and id_to_unit
-    msmt.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(msmt_write_path)
+    msmt.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(msmt_write_path)v
     id_to_unit.coalesce(1).write.mode("overwrite").format("csv").option("header", True).save(id_to_unit_write_path)
 
 def standardize(spark, yaml_filepath):

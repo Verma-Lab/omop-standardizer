@@ -267,8 +267,8 @@ def write_results(msmt, yaml_filepath, yaml_data):
         raise Exception(f"Detected invalid pathmode: {pathmode}")
 
     # write msmt and id_to_unit
-    msmt.write.mode("overwrite").format("csv").option("header", True).save(msmt_write_path)
-    id_to_unit.write.mode("overwrite").format("csv").option("header", True).save(id_to_unit_write_path)
+    msmt.write.mode("overwrite").format("csv").option("header", True).option("escape", '"').save(msmt_write_path)
+    id_to_unit.write.mode("overwrite").format("csv").option("header", True).option("escape", '"').save(id_to_unit_write_path)
 
 def standardize(spark, yaml_filepath):
     yaml_data = parse_yaml(yaml_filepath)

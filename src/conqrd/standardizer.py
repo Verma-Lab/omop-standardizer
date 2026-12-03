@@ -70,9 +70,9 @@ def read_measurements(spark, yaml_filepath, yaml_data):
     mpath = yaml_data["paths"]["measurement"]
     pathmode = yaml_data["paths"]["pathmode"]
     if pathmode == "relative":
-        mdata = spark.read.csv(_convert_rel_path(yaml_filepath, mpath), header=True, inferSchema=True)
+        mdata = spark.read.csv(_convert_rel_path(yaml_filepath, mpath), header=True, inferSchema=True, escape='"', multiLine=True)
     elif pathmode == "absolute":
-        mdata = spark.read.csv(mpath, header=True, inferSchema=True)
+        mdata = spark.read.csv(mpath, header=True, inferSchema=True, escape='"', multiLine=True)
     else:
         raise Exception(f"Invalid pathmode: {pathmode}")
     return mdata
@@ -89,9 +89,9 @@ def make_joins(spark, msmt, yaml_filepath, yaml_data):
     for join in joins.values():
         table_path = join["path"]
         if pathmode == "relative":
-            table = spark.read.csv(_convert_rel_path(yaml_filepath, table_path), header=True, inferSchema=True)
+            table = spark.read.csv(_convert_rel_path(yaml_filepath, table_path), header=True, inferSchema=True, escape='"', multiLine=True)
         elif pathmode == "absolute":
-            table = spark.read.csv(table_path, header=True, inferSchema=True)
+            table = spark.read.csv(table_path, header=True, inferSchema=True, escape='"', multiLine=True)
         else:
             raise Exception(f"Invalid pathmode: {pathmode}")    
         table = table.select(join["keys"])
